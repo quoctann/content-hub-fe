@@ -66,39 +66,4 @@ export async function apiGet<T>(url: string, config?: AxiosRequestConfig): Promi
   return response.data;
 }
 
-/**
- * Type-safe POST request helper.
- *
- * @example
- * const newContent = await apiPost<Content>("/contents", { title: "Hello", text: "World" });
- */
-export async function apiPost<T>(
-  url: string,
-  data?: unknown,
-  config?: AxiosRequestConfig,
-): Promise<T> {
-  const response = await apiClient.post<T>(url, data, config);
-  return response.data;
-}
-
-/**
- * Type-safe PUT request helper.
- */
-export async function apiPut<T>(
-  url: string,
-  data?: unknown,
-  config?: AxiosRequestConfig,
-): Promise<T> {
-  const response = await apiClient.put<T>(url, data, config);
-  return response.data;
-}
-
-/**
- * Type-safe DELETE request helper.
- */
-export async function apiDelete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-  const response = await apiClient.delete<T>(url, config);
-  return response.data;
-}
-
 export default apiClient;

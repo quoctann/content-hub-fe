@@ -13,31 +13,21 @@ export interface ContentItem {
   type: ContentType;
   title: string;
   content: string;
-  category: string;
   rank?: number; // Search relevance rank (optional, only present in search results)
-  tags?: { id: string; name: string }[];
   createdAt: Date;
   updatedAt: Date;
 }
 
 export interface SearchFilter {
   keyword?: string;
-  categories?: string[];
   type?: ContentType;
 }
 
-export interface SearchRequest {
-  keyword: string;
-  filter: SearchFilter;
-}
-
-export interface SearchResponse {
+export interface SearchPage {
   items: ContentItem[];
   total: number;
-  page: number;
-  pageSize: number;
-  hasMore: boolean;
-  nextCursor?: string; // Next cursor for pagination (undefined if no more results)
+  /** Cursor of the following page, undefined on the last one. */
+  nextCursor?: string;
 }
 
 export interface RecentSearch {
@@ -94,7 +84,6 @@ export interface ApiSearchResponse {
  * Key transformations:
  * - `id`: number → string
  * - `text` / `url` → single `content` field (text types use `text`, image types use `url`)
- * - `category`: not present in backend, defaults to empty string
  * - `rank`: search relevance rank (0 means not from search)
  * - Dates: ISO string → Date object
  */
@@ -105,7 +94,6 @@ export function mapApiContent(apiContent: ApiContent): ContentItem {
     // Null-safe: the UI type is non-nullable, so defaults are applied here, once.
     title: apiContent.title ?? '',
     content: (apiContent.type === 'text' ? apiContent.text_data : apiContent.link) ?? '',
-    category: '', // Backend does not have category field
     rank: apiContent.rank || undefined, // Only include if rank > 0
     createdAt: new Date(apiContent.created_at ?? 0),
     updatedAt: new Date(apiContent.updated_at ?? 0),

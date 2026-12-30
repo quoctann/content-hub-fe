@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -7,142 +6,106 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { AdminContent, AdminContentUpdatePayload } from '@/types/admin';
+import { useUpdateContent } from '@/features/admin/hooks/use-admin-contents';
+import {
+  CONTENT_FIELDS,
+  toUpdatePayload,
+  validateContent,
+  valuesOf,
+  type ContentErrors,
+  type ContentField,
+} from '@/features/admin/lib/content-form';
+import { useLocalStorageState } from '@/hooks/use-local-storage-state';
+import { validationMessage } from '@/lib/api-error';
+import type { AdminContent } from '@/types/admin';
 import { useEffect, useRef, useState } from 'react';
+import { ContentFields } from './ContentFields';
 
-type FieldName = 'title' | 'text_data' | 'ocr_text' | 'caption' | 'link';
-type Values = Record<FieldName, string>;
-
-interface AdminEditDialogProps {
+interface EditContentDialogProps {
   item: AdminContent;
+  /** The current page, for moving to the previous or next item. */
   items: AdminContent[];
   onNavigate: (item: AdminContent) => void;
-  onSave: (id: number, payload: AdminContentUpdatePayload) => Promise<void>;
   onClose: () => void;
-  saving: boolean;
 }
 
-const FIELD_LABELS: Record<FieldName, string> = {
+const FIELD_LABELS: Record<ContentField, string> = {
   title: 'Title',
+  caption: 'Caption',
   text_data: 'Text Data',
   ocr_text: 'OCR Text',
-  caption: 'Caption',
   link: 'Image/Video URL',
 };
-const FIELD_KEY = 'admin-editor-fields-v1';
-const SPLIT_KEY = 'admin-editor-split-v1';
-const defaultFields: Record<FieldName, boolean> = {
+const ALL_VISIBLE: Record<ContentField, boolean> = {
   title: true,
+  caption: true,
   text_data: true,
   ocr_text: true,
-  caption: true,
   link: true,
 };
+const FIELDS_KEY = 'admin-editor-fields-v1';
+const SPLIT_KEY = 'admin-editor-split-v1';
 
-function readPreferences<T>(key: string, fallback: T): T {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) ?? 'null');
-    return value === null ? fallback : value;
-  } catch {
-    return fallback;
-  }
-}
-
-export default function AdminEditDialog({
-  item,
-  items,
-  onNavigate,
-  onSave,
-  onClose,
-  saving,
-}: AdminEditDialogProps) {
-  const [values, setValues] = useState<Values>(() => ({
-    title: item.title ?? '',
-    text_data: item.text_data ?? '',
-    ocr_text: item.ocr_text ?? '',
-    caption: item.caption ?? '',
-    link: item.link ?? '',
-  }));
-  const [visibleFields, setVisibleFields] = useState<Record<FieldName, boolean>>(() =>
-    readPreferences(FIELD_KEY, defaultFields),
-  );
-  const [split, setSplit] = useState(() => readPreferences(SPLIT_KEY, 44));
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
+/** Edits one item. Mount with `key={item.id}` so each item starts fresh. */
+export function EditContentDialog({ item, items, onNavigate, onClose }: EditContentDialogProps) {
+  const [values, setValues] = useState(() => valuesOf(item));
+  const [errors, setErrors] = useState<ContentErrors>({});
+  const [visibleFields, setVisibleFields] = useLocalStorageState(FIELDS_KEY, ALL_VISIBLE);
+  const [split, setSplit] = useLocalStorageState(SPLIT_KEY, 44);
   const [imageError, setImageError] = useState(false);
   const dragStart = useRef<{ x: number; split: number } | null>(null);
-  const original = {
-    title: item.title ?? '',
-    text_data: item.text_data ?? '',
-    ocr_text: item.ocr_text ?? '',
-    caption: item.caption ?? '',
-    link: item.link ?? '',
-  };
-  const dirty = JSON.stringify(values) !== JSON.stringify(original);
-  const index = items.findIndex((entry) => entry.id === item.id);
-  const previous = index > 0 ? items[index - 1] : null;
-  const next = index >= 0 && index < items.length - 1 ? items[index + 1] : null;
 
-  useEffect(() => {
-    localStorage.setItem(FIELD_KEY, JSON.stringify(visibleFields));
-  }, [visibleFields]);
-  useEffect(() => {
-    localStorage.setItem(SPLIT_KEY, String(split));
-  }, [split]);
-  function leave(nextItem?: AdminContent | null) {
-    if (dirty && !window.confirm('You have unsaved changes. Discard them?')) return;
-    if (nextItem) onNavigate(nextItem);
+  const updateContent = useUpdateContent();
+  const saving = updateContent.isPending;
+  const formError =
+    updateContent.error &&
+    validationMessage(updateContent.error, 'Unable to save content. Please try again.');
+
+  const payload = toUpdatePayload(item, values);
+  const dirty = Object.keys(payload).length > 0;
+  const index = items.findIndex((entry) => entry.id === item.id);
+  const previous = items[index - 1];
+  const next = index >= 0 ? items[index + 1] : undefined;
+
+  function confirmDiscard() {
+    return !dirty || window.confirm('You have unsaved changes. Discard them?');
+  }
+
+  /** Go to another item, or close the dialog without one. */
+  function moveTo(target?: AdminContent) {
+    if (target) onNavigate(target);
     else onClose();
+  }
+
+  function leave(target?: AdminContent) {
+    if (confirmDiscard()) moveTo(target);
   }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (
-        event.key === 'Escape' &&
-        !saving &&
-        (!dirty || window.confirm('You have unsaved changes. Discard them?'))
-      )
-        onClose();
+      if (event.key === 'Escape' && !saving && confirmDiscard()) onClose();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [saving, dirty, onClose]);
+  });
 
-  function change(field: FieldName, value: string) {
+  function change(field: ContentField, value: string) {
     if (field === 'link') setImageError(false);
     setValues((current) => ({ ...current, [field]: value }));
   }
 
-  async function save(andNext = false) {
-    setFormError(null);
-    const nextErrors: Record<string, string> = {};
-    if (values.link.trim()) {
-      const linkLabel = item.type === 'video' ? 'Video URL' : 'Image URL';
-      try {
-        if (!['http:', 'https:'].includes(new URL(values.link.trim()).protocol))
-          nextErrors.link = `${linkLabel} must use http or https.`;
-      } catch {
-        nextErrors.link = 'Enter a valid URL.';
-      }
-    }
-    if (Object.keys(nextErrors).length) {
-      setErrors(nextErrors);
-      return;
-    }
-    setErrors({});
-    try {
-      await onSave(item.id, {
-        title: values.title.trim() || null,
-        text_data: values.text_data.trim() || null,
-        ocr_text: values.ocr_text.trim() || null,
-        caption: values.caption.trim() || null,
-        link: values.link.trim() || null,
-      });
-      if (andNext && next) onNavigate(next);
-      else if (!andNext) onClose();
-    } catch {
-      setFormError('Unable to save content. Please try again.');
-    }
+  function save(target?: AdminContent) {
+    if (!dirty) return moveTo(target);
+
+    // An old item that breaks a rule can still have its other fields fixed.
+    const allErrors = validateContent(item.type, values);
+    const changedErrors = Object.fromEntries(
+      Object.entries(allErrors).filter(([field]) => field in payload),
+    );
+    setErrors(changedErrors);
+    if (Object.keys(changedErrors).length > 0) return;
+
+    updateContent.mutate({ id: item.id, payload }, { onSuccess: () => moveTo(target) });
   }
 
   function startDrag(event: React.PointerEvent) {
@@ -190,7 +153,7 @@ export default function AdminEditDialog({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Show editor fields</DropdownMenuLabel>
-                {(Object.keys(FIELD_LABELS) as FieldName[]).map((field) => (
+                {CONTENT_FIELDS.map((field) => (
                   <DropdownMenuCheckboxItem
                     key={field}
                     checked={visibleFields[field]}
@@ -259,66 +222,28 @@ export default function AdminEditDialog({
               </span>
             </div>
             {formError && (
-              <div className="mb-3 rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div
+                role="alert"
+                className="mb-3 rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
                 {formError}
               </div>
             )}
             <form
+              noValidate
               className="grid grid-cols-1 gap-3 lg:grid-cols-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                void save();
+                save();
               }}
             >
-              {visibleFields.title && (
-                <Field label="Title" error={errors.title}>
-                  <Input
-                    value={values.title}
-                    onChange={(e) => change('title', e.target.value)}
-                    aria-invalid={Boolean(errors.title)}
-                  />
-                </Field>
-              )}
-              {visibleFields.caption && (
-                <Field label="Caption">
-                  <Input
-                    value={values.caption}
-                    onChange={(e) => change('caption', e.target.value)}
-                  />
-                </Field>
-              )}
-              {visibleFields.text_data && (
-                <Field label="Text Data" className="lg:col-span-2">
-                  <textarea
-                    className="min-h-28 w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    value={values.text_data}
-                    onChange={(e) => change('text_data', e.target.value)}
-                  />
-                </Field>
-              )}
-              {visibleFields.ocr_text && (
-                <Field label="OCR Text" className="lg:col-span-2">
-                  <textarea
-                    className="min-h-24 w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    value={values.ocr_text}
-                    onChange={(e) => change('ocr_text', e.target.value)}
-                  />
-                </Field>
-              )}
-              {visibleFields.link && (
-                <Field
-                  label={item.type === 'video' ? 'Video URL (CDN link)' : 'Image URL'}
-                  error={errors.link}
-                  className="lg:col-span-2"
-                >
-                  <Input
-                    type="url"
-                    value={values.link}
-                    onChange={(e) => change('link', e.target.value)}
-                    aria-invalid={Boolean(errors.link)}
-                  />
-                </Field>
-              )}
+              <ContentFields
+                type={item.type}
+                values={values}
+                errors={errors}
+                visible={visibleFields}
+                onChange={change}
+              />
             </form>
           </section>
         </div>
@@ -345,34 +270,14 @@ export default function AdminEditDialog({
           <Button variant="outline" size="sm" onClick={() => leave()} disabled={saving}>
             Discard
           </Button>
-          <Button size="sm" onClick={() => void save(true)} disabled={saving || !next}>
+          <Button size="sm" onClick={() => save(next)} disabled={saving || !next}>
             {saving ? 'Saving…' : 'Save & Next'}
           </Button>
-          <Button size="sm" onClick={() => void save()} disabled={saving}>
+          <Button size="sm" onClick={() => save()} disabled={saving}>
             {saving ? 'Saving…' : 'Save'}
           </Button>
         </footer>
       </div>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  error,
-  className = '',
-  children,
-}: {
-  label: string;
-  error?: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={className}>
-      <label className="mb-1 block text-sm font-semibold">{label}</label>
-      {children}
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   );
 }

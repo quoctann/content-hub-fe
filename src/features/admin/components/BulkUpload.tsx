@@ -28,7 +28,7 @@ interface QueueItem {
   previewUrl: string;
 }
 
-interface AdminBulkUploadProps {
+interface BulkUploadProps {
   onCompleted: () => Promise<void>;
 }
 
@@ -47,7 +47,7 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Request failed. Please try again.';
 }
 
-export default function AdminBulkUpload({ onCompleted }: AdminBulkUploadProps) {
+export default function BulkUpload({ onCompleted }: BulkUploadProps) {
   const [limits, setLimits] = useState<AdminUploadLimits>(fallbackLimits);
   const [items, setItems] = useState<QueueItem[]>([]);
   const [loadingLimits, setLoadingLimits] = useState(true);

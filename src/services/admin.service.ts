@@ -8,10 +8,9 @@
  *   POST   /account/login                — Login (sets HttpOnly cookies)
  *   (refresh and logout live in lib/admin-session.ts)
  *   GET    /admin/contents               — List all content (paginated + filtered)
- *   GET    /admin/contents/:id           — Get single content by ID
  *   POST   /admin/contents               — Create new content
  *   PUT    /admin/contents/:id           — Update content
- *   DELETE /admin/contents/:id           — Hard delete
+ *   DELETE /admin/contents/:id           — Soft delete
  *   PATCH  /admin/contents/:id/hide      — Toggle hide/visible
  */
 
@@ -61,6 +60,7 @@ export async function adminListContent(
   filter: AdminSearchFilter = {},
   page: number = 1,
   pageSize: number = 10,
+  signal?: AbortSignal,
 ): Promise<AdminListResponse> {
   const params: Record<string, string | number> = {
     page,
@@ -71,12 +71,7 @@ export async function adminListContent(
   if (filter.visible === 'true' || filter.visible === 'false') {
     params.visible = filter.visible;
   }
-  return adminGet<AdminListResponse>('/admin/contents', { params });
-}
-
-/** Get a single content item by ID */
-export async function adminGetById(id: number): Promise<AdminContent> {
-  return adminGet<AdminContent>(`/admin/contents/${id}`);
+  return adminGet<AdminListResponse>('/admin/contents', { params, signal });
 }
 
 /** Create a new content item */
@@ -104,7 +99,7 @@ export async function adminUpdateContent(
   return adminPut<AdminContent>(`/admin/contents/${id}`, payload);
 }
 
-/** Hard-delete a content item */
+/** Soft-delete a content item */
 export async function adminDeleteContent(id: number): Promise<void> {
   return adminDelete<void>(`/admin/contents/${id}`);
 }
@@ -117,13 +112,6 @@ export async function adminToggleHide(id: number, hidden: boolean): Promise<Admi
   return adminPatch<AdminContent>(`/admin/contents/${id}/hide`, { hidden });
 }
 
-/**
- * Bulk toggle hide/visible for multiple items.
- * Fires sequential PATCH calls and returns updated items.
- */
-export async function adminBulkToggleHide(ids: number[], hidden: boolean): Promise<AdminContent[]> {
-  return Promise.all(ids.map((id) => adminToggleHide(id, hidden)));
-}
 /**
  * Bulk delete multiple items.
  * Fires a single DELETE call with IDs in the body.
