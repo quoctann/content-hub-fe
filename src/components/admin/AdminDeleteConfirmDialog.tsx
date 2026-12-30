@@ -27,9 +27,7 @@ export default function AdminDeleteConfirmDialog({
       >
         <div className="text-4xl text-center mb-4">🗑</div>
         <h2 className="text-lg font-bold text-center text-foreground mb-3">{title}</h2>
-        <p className="text-sm text-center text-muted-foreground mb-6">
-          {message}
-        </p>
+        <p className="text-sm text-center text-muted-foreground mb-6">{message}</p>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3 sm:justify-center">
           <button

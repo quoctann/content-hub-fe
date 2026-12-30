@@ -17,7 +17,14 @@
  */
 
 import { env } from '@/config/env';
-import { adminDelete, adminGet, adminPatch, adminPost, adminPut, adminUpload } from '@/lib/admin-api-client';
+import {
+  adminDelete,
+  adminGet,
+  adminPatch,
+  adminPost,
+  adminPut,
+  adminUpload,
+} from '@/lib/admin-api-client';
 import type {
   AdminContent,
   AdminContentCreatePayload,

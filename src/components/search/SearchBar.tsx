@@ -30,16 +30,22 @@ export function SearchBar({
   const setViewMode = useViewPreferenceStore((state) => state.setViewMode);
   const clearSearches = useSearchHistoryStore((state) => state.clearSearches);
 
-  const handleSubmit = useCallback((e: FormEvent) => {
-    e.preventDefault();
-    onSearch(query);
-  }, [query, onSearch]);
+  const handleSubmit = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault();
+      onSearch(query);
+    },
+    [query, onSearch],
+  );
 
-  const handleRecentClick = useCallback((searchQuery: string) => {
-    setQuery(searchQuery);
-    onSearch(searchQuery);
-    setIsFocused(false);
-  }, [onSearch]);
+  const handleRecentClick = useCallback(
+    (searchQuery: string) => {
+      setQuery(searchQuery);
+      onSearch(searchQuery);
+      setIsFocused(false);
+    },
+    [onSearch],
+  );
 
   const toggleViewMode = useCallback(() => {
     setViewMode(viewMode === 'list' ? 'grid' : 'list');
@@ -108,7 +114,7 @@ export function SearchBar({
       {showDropdown && (
         <div className="absolute left-0 right-0 top-full z-10 mt-2 rounded-lg border border-border bg-popover p-2 shadow-lg">
           <p className="px-2 py-1 text-xs font-medium text-muted-foreground">Gần đây</p>
-          {recentSearches.map(search => (
+          {recentSearches.map((search) => (
             <button
               key={search.id}
               onClick={() => handleRecentClick(search.query)}

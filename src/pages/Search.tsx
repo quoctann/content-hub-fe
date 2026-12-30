@@ -8,7 +8,7 @@ import { useSearchHistoryStore } from '@/stores/search-history.store';
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
-  
+
   const currentQuery = useMemo(() => {
     const queryFromUrl = searchParams.get('q') || '';
     const typeFromUrl = searchParams.get('type');
@@ -45,18 +45,11 @@ export default function Search() {
             showRecentSearches={true}
           />
           {total > 0 && !isLoading && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              tìm thấy {total} kết quả
-            </p>
+            <p className="mt-4 text-sm text-muted-foreground">tìm thấy {total} kết quả</p>
           )}
         </div>
 
-        <ContentList
-          items={items}
-          isLoading={isLoading}
-          hasMore={hasMore}
-          onLoadMore={loadMore}
-        />
+        <ContentList items={items} isLoading={isLoading} hasMore={hasMore} onLoadMore={loadMore} />
       </div>
     </Layout>
   );

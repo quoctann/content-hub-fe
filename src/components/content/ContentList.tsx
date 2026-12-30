@@ -52,7 +52,7 @@ export function ContentList({ items, isLoading, hasMore, onLoadMore }: ContentLi
       ref={containerRef}
       className={viewMode === 'list' ? 'space-y-4' : 'grid md:grid-cols-2 xl:grid-cols-3 gap-4'}
     >
-      {items.map(item => (
+      {items.map((item) => (
         <ContentCard key={item.id} item={item} />
       ))}
 

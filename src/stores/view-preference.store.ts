@@ -1,7 +1,7 @@
-import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
-type ViewMode = "list" | "grid";
+type ViewMode = 'list' | 'grid';
 
 interface ViewPreferenceState {
   viewMode: ViewMode;
@@ -9,8 +9,8 @@ interface ViewPreferenceState {
 }
 
 const getDefaultViewMode = (): ViewMode => {
-  if (typeof window === "undefined") return "list";
-  return window.innerWidth < 768 ? "list" : "grid";
+  if (typeof window === 'undefined') return 'list';
+  return window.innerWidth < 768 ? 'list' : 'grid';
 };
 
 export const useViewPreferenceStore = create<ViewPreferenceState>()(
@@ -20,8 +20,8 @@ export const useViewPreferenceStore = create<ViewPreferenceState>()(
       setViewMode: (mode) => set({ viewMode: mode }),
     }),
     {
-      name: "view-preference",
+      name: 'view-preference',
       storage: createJSONStorage(() => localStorage),
-    }
-  )
+    },
+  ),
 );

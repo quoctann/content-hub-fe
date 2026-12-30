@@ -1,6 +1,6 @@
 /**
  * Theme Hook
- * 
+ *
  * Manages light/dark theme with localStorage persistence
  */
 
@@ -13,7 +13,7 @@ export function useTheme() {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('content-hub-theme') as Theme;
       if (stored) return stored;
-      
+
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     return 'light';
@@ -30,7 +30,7 @@ export function useTheme() {
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setThemeState(prev => prev === 'light' ? 'dark' : 'light');
+    setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
 
   const setTheme = useCallback((newTheme: Theme) => {

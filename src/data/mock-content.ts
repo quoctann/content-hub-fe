@@ -1,6 +1,6 @@
 /**
  * Mock Content Data
- * 
+ *
  * This file contains mock data for development and testing.
  * In production, this would be replaced with actual API calls.
  */
@@ -12,7 +12,8 @@ export const mockContentItems: ContentItem[] = [
     id: '1',
     type: 'text',
     title: 'Welcome to Content Hub',
-    content: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nostra purus rutrum leo ad dapibus. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.',
+    content:
+      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nostra purus rutrum leo ad dapibus. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.',
     tags: [
       { id: 't1', name: 'welcome' },
       { id: 't2', name: 'intro' },
@@ -25,7 +26,8 @@ export const mockContentItems: ContentItem[] = [
     id: '2',
     type: 'text',
     title: 'Getting Started Guide',
-    content: 'This is your comprehensive guide to using the Content Hub. You can search for content using keywords, tags (#fun), and type filters (@text or @image). Copy any content to your clipboard with a single click!',
+    content:
+      'This is your comprehensive guide to using the Content Hub. You can search for content using keywords, tags (#fun), and type filters (@text or @image). Copy any content to your clipboard with a single click!',
     tags: [
       { id: 't3', name: 'guide' },
       { id: 't4', name: 'tutorial' },
@@ -51,7 +53,8 @@ export const mockContentItems: ContentItem[] = [
     id: '4',
     type: 'text',
     title: 'Tips for Productivity',
-    content: 'Stay focused on one task at a time. Use the Pomodoro technique for better time management. Take regular breaks to maintain your energy levels throughout the day. Remember to hydrate and stretch!',
+    content:
+      'Stay focused on one task at a time. Use the Pomodoro technique for better time management. Take regular breaks to maintain your energy levels throughout the day. Remember to hydrate and stretch!',
     tags: [
       { id: 't7', name: 'productivity' },
       { id: 't8', name: 'tips' },
@@ -77,7 +80,8 @@ export const mockContentItems: ContentItem[] = [
     id: '6',
     type: 'text',
     title: 'Code Snippet: React Hook',
-    content: 'const useLocalStorage = (key, initialValue) => {\n  const [storedValue, setStoredValue] = useState(() => {\n    const item = window.localStorage.getItem(key);\n    return item ? JSON.parse(item) : initialValue;\n  });\n  return [storedValue, setStoredValue];\n};',
+    content:
+      'const useLocalStorage = (key, initialValue) => {\n  const [storedValue, setStoredValue] = useState(() => {\n    const item = window.localStorage.getItem(key);\n    return item ? JSON.parse(item) : initialValue;\n  });\n  return [storedValue, setStoredValue];\n};',
     tags: [
       { id: 't11', name: 'code' },
       { id: 't12', name: 'react' },
@@ -104,7 +108,8 @@ export const mockContentItems: ContentItem[] = [
     id: '8',
     type: 'text',
     title: 'Inspirational Quote',
-    content: '"The only way to do great work is to love what you do. If you haven\'t found it yet, keep looking. Don\'t settle." - Steve Jobs',
+    content:
+      '"The only way to do great work is to love what you do. If you haven\'t found it yet, keep looking. Don\'t settle." - Steve Jobs',
     tags: [
       { id: 't16', name: 'inspiration' },
       { id: 't17', name: 'quotes' },
@@ -132,7 +137,8 @@ export const mockContentItems: ContentItem[] = [
     id: '10',
     type: 'text',
     title: 'Design Principles',
-    content: 'Good design is as little design as possible. Focus on the essential aspects and remove unnecessary elements. Embrace whitespace. Create visual hierarchy. Consistency builds trust and familiarity.',
+    content:
+      'Good design is as little design as possible. Focus on the essential aspects and remove unnecessary elements. Embrace whitespace. Create visual hierarchy. Consistency builds trust and familiarity.',
     tags: [
       { id: 't22', name: 'design' },
       { id: 't23', name: 'principles' },
