@@ -4,10 +4,12 @@
  * Separate Axios instance for admin API calls.
  * - Sends cookies automatically via `withCredentials: true`
  * - Attaches `X-CSRF-Token` header from auth store on every mutating request
- * - On 401, attempts a silent token refresh before logging out
+ * - On 401, refreshes the session once, then retries
  */
 
 import { env } from '@/config/env';
+import { endRejectedSession, refreshSession } from '@/lib/admin-session';
+import { isUnauthorized } from '@/lib/api-error';
 import { useAuthStore } from '@/stores/auth.store';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import axios from 'axios';
@@ -20,23 +22,6 @@ const adminApiClient: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
   },
 });
-
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: unknown) => void;
-  reject: (reason: unknown) => void;
-}> = [];
-
-function processQueue(error: unknown) {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) {
-      reject(error);
-    } else {
-      resolve(undefined);
-    }
-  });
-  failedQueue = [];
-}
 
 adminApiClient.interceptors.request.use(
   (config) => {
@@ -54,41 +39,17 @@ adminApiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then(() => adminApiClient(originalRequest));
-      }
-
+    if (isUnauthorized(error) && !originalRequest._retry) {
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        const res = await axios.post<{ csrf_token: string; expires_in: number }>(
-          `${env.API_BASE_URL}/account/refresh`,
-          {},
-          { withCredentials: true, headers: { 'Content-Type': 'application/json' } },
-        );
-
-        const { csrf_token, expires_in } = res.data;
-        useAuthStore.getState().updateAccessToken(csrf_token, expires_in);
-
-        processQueue(null);
-
-        if (csrf_token && originalRequest.method !== 'get' && originalRequest.method !== 'head') {
-          originalRequest.headers['X-CSRF-Token'] = csrf_token;
-        }
-
-        return adminApiClient(originalRequest);
+        await refreshSession();
       } catch (refreshError) {
-        processQueue(refreshError);
-        useAuthStore.getState().logout();
-        window.location.href = '/admin/login';
+        // PrivateRoute redirects to the login page once the store is cleared.
+        if (isUnauthorized(refreshError)) endRejectedSession();
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
+      // The request interceptor attaches the renewed CSRF token.
+      return adminApiClient(originalRequest);
     }
 
     if (error.response) {

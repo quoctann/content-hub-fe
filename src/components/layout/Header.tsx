@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 import { Menu, Moon, Sun, FileText, Image, Video, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { useTheme } from '@/hooks/use-theme';
-import traime from '@/assets/traime.png';
+import { useThemeStore } from '@/stores/theme.store';
+import traime from '@/assets/traime.webp';
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useThemeStore();
 
   const menuItems = [
     { label: 'văn mẫu', href: '/search?type=text', icon: FileText },

@@ -23,10 +23,11 @@ import {
   adminCreateContent,
   adminDeleteContent,
   adminListContent,
-  adminSignOut,
   adminToggleHide,
   adminUpdateContent,
 } from '@/services/admin.service';
+import { signOut } from '@/lib/admin-session';
+import { useThemeStore } from '@/stores/theme.store';
 import type {
   AdminContentCreatePayload,
   AdminContentUpdatePayload,
@@ -62,22 +63,7 @@ export default function AdminDashboard() {
   const [addSaving, setAddSaving] = useState(false);
 
   // ── Theme ─────────────────────────────────────────────────────────────────
-  const [darkMode, setDarkMode] = useState(() => {
-    return (
-      document.documentElement.classList.contains('dark') ||
-      localStorage.getItem('admin-theme') === 'dark'
-    );
-  });
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('admin-theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('admin-theme', 'light');
-    }
-  }, [darkMode]);
+  const { theme, toggleTheme } = useThemeStore();
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const fetchData = useCallback(async (f: AdminSearchFilter, p: number, ps: number) => {
@@ -263,15 +249,19 @@ export default function AdminDashboard() {
   }
 
   async function handleLogout() {
-    await adminSignOut();
-    navigate('/admin/login', { replace: true });
+    try {
+      await signOut();
+      navigate('/admin/login', { replace: true });
+    } catch {
+      toast.error('Could not log out. You are still signed in, please try again.');
+    }
   }
 
   const items = response?.items ?? [];
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className={`${darkMode ? 'dark' : ''} min-h-screen bg-background text-foreground`}>
+    <div className="min-h-screen bg-background text-foreground">
       {/* ── Top bar ──────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 border-b border-border bg-card flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex items-center gap-3">
@@ -286,8 +276,8 @@ export default function AdminDashboard() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem>Manage content</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setDarkMode((d) => !d)}>
-                Theme ({darkMode ? 'Dark' : 'Light'})
+              <DropdownMenuItem onClick={() => toggleTheme()}>
+                Theme ({theme === 'dark' ? 'Dark' : 'Light'})
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

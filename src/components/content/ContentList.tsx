@@ -8,11 +8,20 @@ import type { ContentItem } from '@/types/content';
 interface ContentListProps {
   items: ContentItem[];
   isLoading: boolean;
+  isError: boolean;
   hasMore: boolean;
   onLoadMore: () => void;
+  onRetry: () => void;
 }
 
-export function ContentList({ items, isLoading, hasMore, onLoadMore }: ContentListProps) {
+export function ContentList({
+  items,
+  isLoading,
+  isError,
+  hasMore,
+  onLoadMore,
+  onRetry,
+}: ContentListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewMode = useViewPreferenceStore((state) => state.viewMode);
 
@@ -37,6 +46,17 @@ export function ContentList({ items, isLoading, hasMore, onLoadMore }: ContentLi
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isLoading, hasMore, onLoadMore]);
+
+  if (isError && items.length === 0) {
+    return (
+      <div role="alert" className="flex flex-col items-center justify-center py-16 text-center">
+        <p className="text-lg text-muted-foreground">có lỗi rồi, chưa tìm được</p>
+        <Button variant="outline" className="mt-4" onClick={onRetry}>
+          thử lại
+        </Button>
+      </div>
+    );
+  }
 
   if (items.length === 0 && !isLoading) {
     return (

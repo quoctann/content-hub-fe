@@ -18,7 +18,7 @@ export default function Search() {
     return queryFromUrl;
   }, [searchParams]);
 
-  const { items, isLoading, hasMore, total, search, loadMore } = useSearch();
+  const { items, isLoading, isError, hasMore, total, search, loadMore } = useSearch();
   const recentSearches = useSearchHistoryStore((state) => state.recentSearches);
 
   // Perform initial search on mount or when query changes
@@ -49,7 +49,14 @@ export default function Search() {
           )}
         </div>
 
-        <ContentList items={items} isLoading={isLoading} hasMore={hasMore} onLoadMore={loadMore} />
+        <ContentList
+          items={items}
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={() => search(currentQuery)}
+          hasMore={hasMore}
+          onLoadMore={loadMore}
+        />
       </div>
     </Layout>
   );

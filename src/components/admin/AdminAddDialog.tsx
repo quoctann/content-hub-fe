@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { AdminContentCreatePayload } from '@/types/admin';
+import { validationMessage } from '@/lib/api-error';
 import type { ContentType } from '@/types/content';
 import { useState } from 'react';
 import AdminBulkUpload from './AdminBulkUpload';
@@ -29,7 +30,9 @@ export default function AdminAddDialog({
   const [type, setType] = useState<ContentType>('text');
   const [mode, setMode] = useState<'manual' | 'upload'>('manual');
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const payload: AdminContentCreatePayload = {
@@ -40,7 +43,12 @@ export default function AdminAddDialog({
       caption: (fd.get('caption') as string) || undefined,
       link: (fd.get('link') as string) || undefined,
     };
-    onAdd(payload);
+    setError(null);
+    try {
+      await onAdd(payload);
+    } catch (err) {
+      setError(validationMessage(err, 'Unable to add content. Please try again.'));
+    }
   }
 
   return (
@@ -140,6 +148,12 @@ export default function AdminAddDialog({
               </label>
               <Input name="link" type="url" placeholder="https://..." />
             </div>
+
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:gap-3 pt-4">
               <Button type="submit" disabled={saving} className="w-full sm:flex-1">
