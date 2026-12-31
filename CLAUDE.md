@@ -29,10 +29,12 @@ bugs (a crash on untitled items; clearing a field in the editor did nothing), so
 ## Auth
 
 Admin auth is stateless JWT in HttpOnly cookies + a CSRF token (double submit).
-There is no server-side session/blacklist by design. Logout = `adminSignOut()`:
+There is no server-side session/blacklist by design. Logout = `signOut()` from
+`src/lib/admin-session.ts`:
 call `/account/logout` (the only way to expire HttpOnly cookies) and clear the
 store. Never just clear the store.
 
 ## Checks
 
-`npx tsc -b` and `npm run lint` must pass.
+`npx tsc -b`, `npm run lint`, `npm run format:check` and `npm test` must pass (CI runs them
+before building the image).

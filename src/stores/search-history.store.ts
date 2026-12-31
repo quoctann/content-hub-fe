@@ -11,9 +11,9 @@
  *   const { recentSearches, addSearch, clearSearches } = useSearchHistoryStore();
  */
 
-import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
-import type { RecentSearch } from "@/types/content";
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type { RecentSearch } from '@/types/content';
 
 const MAX_RECENT_SEARCHES = 3;
 
@@ -69,7 +69,7 @@ export const useSearchHistoryStore = create<SearchHistoryState>()(
       },
     }),
     {
-      name: "content-hub-search-history",
+      name: 'content-hub-search-history',
       storage: createJSONStorage(() => sessionStorage),
       // Rehydrate dates from JSON
       onRehydrateStorage: () => (state) => {

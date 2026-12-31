@@ -8,7 +8,7 @@ import { useSearchHistoryStore } from '@/stores/search-history.store';
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
-  
+
   const currentQuery = useMemo(() => {
     const queryFromUrl = searchParams.get('q') || '';
     const typeFromUrl = searchParams.get('type');
@@ -18,7 +18,7 @@ export default function Search() {
     return queryFromUrl;
   }, [searchParams]);
 
-  const { items, isLoading, hasMore, total, search, loadMore } = useSearch();
+  const { items, isLoading, isError, hasMore, total, search, loadMore } = useSearch();
   const recentSearches = useSearchHistoryStore((state) => state.recentSearches);
 
   // Perform initial search on mount or when query changes
@@ -45,15 +45,15 @@ export default function Search() {
             showRecentSearches={true}
           />
           {total > 0 && !isLoading && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              tìm thấy {total} kết quả
-            </p>
+            <p className="mt-4 text-sm text-muted-foreground">tìm thấy {total} kết quả</p>
           )}
         </div>
 
         <ContentList
           items={items}
           isLoading={isLoading}
+          isError={isError}
+          onRetry={() => search(currentQuery)}
           hasMore={hasMore}
           onLoadMore={loadMore}
         />

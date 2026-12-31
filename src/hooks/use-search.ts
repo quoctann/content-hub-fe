@@ -18,6 +18,8 @@ import { useSearchHistoryStore } from '@/stores/search-history.store';
 interface UseSearchResult {
   items: ContentItem[];
   isLoading: boolean;
+  /** The last search failed, so an empty `items` does not mean "no results". */
+  isError: boolean;
   hasMore: boolean;
   total: number;
   search: (query: string) => Promise<void>;
@@ -28,6 +30,7 @@ interface UseSearchResult {
 export function useSearch(initialQuery?: string): UseSearchResult {
   const [items, setItems] = useState<ContentItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -56,6 +59,7 @@ export function useSearch(initialQuery?: string): UseSearchResult {
       const requestVersion = ++requestVersionRef.current;
       isSearchingRef.current = true;
       setIsLoading(true);
+      setIsError(false);
       setPage(1);
 
       const filter = parseSearchQuery(query);
@@ -78,6 +82,7 @@ export function useSearch(initialQuery?: string): UseSearchResult {
         if (requestVersion !== requestVersionRef.current) return;
 
         console.error('Search failed:', error);
+        setIsError(true);
         setItems([]);
         setHasMore(false);
         setTotal(0);
@@ -130,6 +135,7 @@ export function useSearch(initialQuery?: string): UseSearchResult {
     isLoadingMoreRef.current = false;
     setItems([]);
     setIsLoading(false);
+    setIsError(false);
     setHasMore(false);
     setTotal(0);
     setPage(1);
@@ -140,6 +146,7 @@ export function useSearch(initialQuery?: string): UseSearchResult {
   return {
     items,
     isLoading,
+    isError,
     hasMore,
     total,
     search,

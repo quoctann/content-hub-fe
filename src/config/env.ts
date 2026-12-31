@@ -24,9 +24,7 @@ export const env = {
    * During local dev, defaults to "/api" to use the Vite proxy.
    * In production, set via VITE_API_BASE_URL env var.
    */
-  API_BASE_URL: import.meta.env.DEV
-    ? "/api"
-    : (import.meta.env.VITE_API_BASE_URL || ""),
+  API_BASE_URL: import.meta.env.DEV ? '/api' : import.meta.env.VITE_API_BASE_URL || '',
 
   /** True when running in development mode (npm run dev) */
   IS_DEV: import.meta.env.DEV,
