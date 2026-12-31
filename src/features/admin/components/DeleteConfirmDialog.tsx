@@ -1,18 +1,19 @@
-interface AdminDeleteConfirmDialogProps {
+interface DeleteConfirmDialogProps {
+  /** Number of items to delete. */
+  count: number;
+  loading: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-  loading: boolean;
-  title?: string;
-  message?: string;
 }
 
-export default function AdminDeleteConfirmDialog({
+export function DeleteConfirmDialog({
+  count,
+  loading,
   onConfirm,
   onCancel,
-  loading,
-  title = 'Are you sure?',
-  message = 'This will permanently delete the content. This action cannot be undone.',
-}: AdminDeleteConfirmDialogProps) {
+}: DeleteConfirmDialogProps) {
+  const title = count === 1 ? 'Delete this content?' : `Delete ${count} items?`;
+
   return (
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
@@ -27,7 +28,9 @@ export default function AdminDeleteConfirmDialog({
       >
         <div className="text-4xl text-center mb-4">🗑</div>
         <h2 className="text-lg font-bold text-center text-foreground mb-3">{title}</h2>
-        <p className="text-sm text-center text-muted-foreground mb-6">{message}</p>
+        <p className="text-sm text-center text-muted-foreground mb-6">
+          It will disappear from the site and this list. There is no way to restore it here yet.
+        </p>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:gap-3 sm:justify-center">
           <button

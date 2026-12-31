@@ -26,6 +26,15 @@ bugs (a crash on untitled items; clearing a field in the editor did nothing), so
   Before finishing, grep the backend DTOs and confirm every field, name and
   nullability matches.
 
+## Structure
+
+- `src/features/admin/`: everything only admins need (pages, components, hooks, form
+  rules). It is loaded on demand, so public code must not import from it.
+- Server state lives in TanStack Query (`use-search.ts`, `use-admin-contents.ts`).
+  Mutations invalidate the list; do not patch cached lists by hand.
+- `validateContent` in `features/admin/lib/content-form.ts` mirrors the backend rules in
+  `internal/usecase/content_validation.go`. Change both together.
+
 ## Auth
 
 Admin auth is stateless JWT in HttpOnly cookies + a CSRF token (double submit).

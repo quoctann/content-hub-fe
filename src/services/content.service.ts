@@ -1,15 +1,7 @@
 /**
  * Content Service
  *
- * Service layer that communicates with the Content Hub backend API.
- * Uses the centralized Axios API client for all HTTP requests.
- *
- * Backend API endpoints:
- * - GET  /contents?keywords=<query>&type=<type>&num=<count>&cursor=<id>  — Search contents
- * - POST /contents                                      — Create content
- * - PUT  /contents/:id                                  — Update content
- *
- * All requests are authenticated via X-API-Key header (handled by api-client).
+ * Public, read-only access to content: GET /contents?keywords&type&num&cursor.
  */
 
 import type {
@@ -17,20 +9,18 @@ import type {
   ContentItem,
   ContentType,
   SearchFilter,
-  SearchResponse,
+  SearchPage,
 } from '@/types/content';
 import { mapApiContent } from '@/types/content';
 import { apiGet } from '@/lib/api-client';
 
-// Default number of results per page
-const DEFAULT_PAGE_SIZE = 10;
+const PAGE_SIZE = 10;
 
 /**
  * Parse search query string into structured filter
  * Supports: @image/@text/@video for type filtering
  */
 export function parseSearchQuery(query: string): SearchFilter {
-  const categories: string[] = [];
   let keyword = query;
   let type: ContentType | undefined;
 
@@ -54,78 +44,30 @@ export function parseSearchQuery(query: string): SearchFilter {
 
   return {
     keyword: keyword || undefined,
-    categories: categories.length > 0 ? categories : undefined,
     type,
   };
 }
 
-/**
- * Search content items using the backend API.
- *
- * The backend uses cursor-based pagination:
- * - `keywords`: comma-separated search keywords
- * - `num`: number of results to return
- * - `cursor`: the offset for pagination (starting position)
- *
- * Returns pagination metadata including totalCount and hasMore in the response.
- *
- * @param filter - Parsed search filter (keyword is sent as `keywords` param)
- * @param page - Page number (used to calculate if this is the first page)
- * @param pageSize - Number of results per page
- * @param cursor - Cursor for pagination (offset for next page)
- */
-export async function searchContent(
-  filter: SearchFilter,
-  page: number = 1,
-  pageSize: number = DEFAULT_PAGE_SIZE,
-  cursor?: string,
-): Promise<SearchResponse> {
-  // Build query parameters for the backend API
-  const params: Record<string, string | number> = {
-    num: pageSize,
-  };
-
-  // Send keyword as the `keywords` parameter
-  if (filter.keyword) {
-    params.keywords = filter.keyword;
-  }
-
-  // Send type filter
-  if (filter.type) {
-    params.type = filter.type;
-  }
-
-  // Pass cursor for pagination (skip on first page)
-  if (cursor && page > 1) {
-    params.cursor = cursor;
-  }
-
-  // Call the backend search API - now returns wrapped response with pagination
-  const response = await apiGet<ApiSearchResponse>('/contents', { params });
-
-  // Map backend types to frontend types
-  const items = response.items.map(mapApiContent);
-
-  // Use actual pagination metadata from backend
-  const { total_count, page_size, has_more, next_cursor } = response.pagination;
-
-  return {
-    items,
-    total: total_count,
-    page,
-    pageSize: page_size,
-    hasMore: has_more,
-    nextCursor: next_cursor || undefined,
-  };
+interface PageOptions {
+  /** `nextCursor` of the previous page; omit for the first page. */
+  cursor?: string;
+  signal?: AbortSignal;
 }
 
-/**
- * Get a single content item by ID (client-side search from loaded items)
- * TODO: Add a dedicated backend endpoint GET /contents/:id when available
- */
-export async function getContentById(id: string): Promise<ContentItem | null> {
-  const response = await searchContent({}, 1, 100);
-  return response.items.find((item) => item.id === id) || null;
+/** Fetch one page of search results. */
+export async function searchContent(
+  filter: SearchFilter,
+  { cursor, signal }: PageOptions = {},
+): Promise<SearchPage> {
+  const { items, pagination } = await apiGet<ApiSearchResponse>('/contents', {
+    params: { num: PAGE_SIZE, keywords: filter.keyword, type: filter.type, cursor },
+    signal,
+  });
+  return {
+    items: items.map(mapApiContent),
+    total: pagination.total_count,
+    nextCursor: pagination.next_cursor || undefined,
+  };
 }
 
 /**

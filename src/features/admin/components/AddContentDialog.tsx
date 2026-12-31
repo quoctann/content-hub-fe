@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -8,47 +7,48 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { AdminContentCreatePayload } from '@/types/admin';
+import { useCreateContent, useRefreshContents } from '@/features/admin/hooks/use-admin-contents';
+import {
+  EMPTY_VALUES,
+  toCreatePayload,
+  validateContent,
+  type ContentErrors,
+} from '@/features/admin/lib/content-form';
 import { validationMessage } from '@/lib/api-error';
 import type { ContentType } from '@/types/content';
-import { useState } from 'react';
-import AdminBulkUpload from './AdminBulkUpload';
+import { useState, type FormEvent } from 'react';
+import BulkUpload from './BulkUpload';
+import { ContentFields } from './ContentFields';
 
-interface AdminAddDialogProps {
-  onAdd: (payload: AdminContentCreatePayload) => Promise<void>;
+interface AddContentDialogProps {
+  /** Called after content was added, by hand or by upload. */
+  onAdded: () => void;
   onClose: () => void;
-  saving: boolean;
-  onBulkCompleted: () => Promise<void>;
 }
 
-export default function AdminAddDialog({
-  onAdd,
-  onClose,
-  saving,
-  onBulkCompleted,
-}: AdminAddDialogProps) {
+export function AddContentDialog({ onAdded, onClose }: AddContentDialogProps) {
   const [type, setType] = useState<ContentType>('text');
   const [mode, setMode] = useState<'manual' | 'upload'>('manual');
+  const [values, setValues] = useState(EMPTY_VALUES);
+  const [errors, setErrors] = useState<ContentErrors>({});
+  const createContent = useCreateContent();
+  const refreshContents = useRefreshContents();
+  const saving = createContent.isPending;
+  const error =
+    createContent.error &&
+    validationMessage(createContent.error, 'Unable to add content. Please try again.');
 
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const payload: AdminContentCreatePayload = {
-      type,
-      title: (fd.get('title') as string) || undefined,
-      text_data: (fd.get('text_data') as string) || undefined,
-      ocr_text: (fd.get('ocr_text') as string) || undefined,
-      caption: (fd.get('caption') as string) || undefined,
-      link: (fd.get('link') as string) || undefined,
-    };
-    setError(null);
-    try {
-      await onAdd(payload);
-    } catch (err) {
-      setError(validationMessage(err, 'Unable to add content. Please try again.'));
-    }
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const nextErrors = validateContent(type, values);
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    createContent.mutate(toCreatePayload(type, values), {
+      onSuccess: () => {
+        onAdded();
+        onClose();
+      },
+    });
   }
 
   return (
@@ -93,9 +93,14 @@ export default function AdminAddDialog({
           </Button>
         </div>
         {mode === 'upload' ? (
-          <AdminBulkUpload onCompleted={onBulkCompleted} />
+          <BulkUpload
+            onCompleted={async () => {
+              onAdded();
+              await refreshContents();
+            }}
+          />
         ) : (
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" noValidate onSubmit={handleSubmit}>
             <div>
               <label className="block text-sm font-semibold mb-2 text-foreground">Type *</label>
               <Select value={type} onValueChange={(e) => setType(e as ContentType)}>
@@ -112,42 +117,12 @@ export default function AdminAddDialog({
               </Select>
             </div>
 
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Title</label>
-              <Input name="title" placeholder="Content title" />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Text Data</label>
-              <textarea
-                className="w-full px-3 py-2 border border-input rounded-md bg-transparent text-sm font-mono resize-none outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50"
-                name="text_data"
-                rows={4}
-                placeholder="Text content..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">OCR Text</label>
-              <textarea
-                className="w-full px-3 py-2 border border-input rounded-md bg-transparent text-sm font-mono resize-none outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:opacity-50"
-                name="ocr_text"
-                rows={3}
-                placeholder="OCR extracted text..."
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Caption</label>
-              <Input name="caption" placeholder="Image caption..." />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">
-                {type === 'video' ? 'Video URL (CDN link)' : 'Image URL'}
-              </label>
-              <Input name="link" type="url" placeholder="https://..." />
-            </div>
+            <ContentFields
+              type={type}
+              values={values}
+              errors={errors}
+              onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))}
+            />
 
             {error && (
               <p role="alert" className="text-sm text-destructive">
