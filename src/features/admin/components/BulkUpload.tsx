@@ -9,13 +9,7 @@ import type { AdminMediaUploadResponse, AdminUploadLimits } from '@/types/admin'
 import { useEffect, useRef, useState } from 'react';
 
 type QueueStatus =
-  | 'queued'
-  | 'uploading'
-  | 'creating'
-  | 'completed'
-  | 'failed'
-  | 'rejected'
-  | 'uncertain';
+  'queued' | 'uploading' | 'creating' | 'completed' | 'failed' | 'rejected' | 'uncertain';
 
 interface QueueItem {
   id: string;
